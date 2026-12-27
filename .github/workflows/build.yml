@@ -1,0 +1,42 @@
+name: Build Nexvaro APK
+on:
+  workflow_dispatch:
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: mine
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Get OpenVPN source
+        run: |
+          git clone https://github.com/schwabe/ics-openvpn.git
+          cd ics-openvpn
+          git checkout 660901c
+          git submodule update --init --recursive
+      - name: Add Nexvaro files
+        run: |
+          cp -r mine/main/. ics-openvpn/main/
+          cd ics-openvpn
+          git apply --ignore-whitespace ../mine/nexvaro.patch
+      - name: Install build tools
+        run: |
+          sudo apt-get update && sudo apt-get install -y swig
+          SDK="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          yes | $SDK --licenses > /dev/null || true
+          $SDK "ndk;29.0.14206865" "cmake;3.22.1"
+      - name: Build APK
+        working-directory: ics-openvpn
+        run: |
+          chmod +x gradlew
+          ./gradlew :main:assembleYourvpnOvpn2Debug --stacktrace
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Nexvaro-APK
+          path: ics-openvpn/main/build/outputs/apk/yourvpnOvpn2/debug/*.apk
