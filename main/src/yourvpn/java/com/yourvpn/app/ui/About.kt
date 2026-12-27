@@ -35,7 +35,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.yourvpn.app.Prefs
 
-const val REPO = "https://github.com/schwabe/ics-openvpn"
+const val REPO = "https://github.com/alvirabd/nexvaro-vpn"
 
 @Composable
 fun AboutScreen(version: String, onBack: () -> Unit, open: (String) -> Unit, openVpnSettings: () -> Unit) {
@@ -67,19 +67,10 @@ fun AboutScreen(version: String, onBack: () -> Unit, open: (String) -> Unit, ope
         Spacer(Modifier.height(10.dp))
         SplitTunnel()
 
-        Head("Free sources inside")
-        Source1("VPN Gate", "Volunteer servers in many countries, run by the University of Tsukuba, Japan. OpenVPN.", C.blue2) { open("https://www.vpngate.net/en/") }
-        Spacer(Modifier.height(10.dp))
-        Source1("VPNBook", "Free OpenVPN servers in the US, Canada, UK, Germany and France. Login is filled for you.", C.cyan) { open("https://www.vpnbook.com/") }
-        Spacer(Modifier.height(10.dp))
-        Source1("Cloudflare WARP", "Fast WireGuard tunnel on Cloudflare's network, nearest location, no data limit.", C.gold2) { open("https://one.one.one.one/") }
-        Spacer(Modifier.height(10.dp))
-        Source1("My configs", "Add any .ovpn or WireGuard file from a free provider like ProtonVPN Free, or your own server.", C.green2) { open("https://protonvpn.com/free-vpn") }
-
         Head("Good to know")
         Note("These are free public servers run by other people. Use them to open blocked sites and stay safer on public WiFi. For banking, keep the site on HTTPS.")
         Spacer(Modifier.height(8.dp))
-        Note("Nexvaro has no account and no server of its own, and keeps no logs. The server you pick can see your traffic like any VPN can.")
+        Note("Nexvaro has no account and no server of its own, and keeps no logs. Ads are shown by Google AdMob, which collects some device data. The server you pick can see your traffic like any VPN can.")
         Note("Based on YOUR VPN by SHAHG, OpenVPN for Android (GPL v2)")
 
         Head("Open source")

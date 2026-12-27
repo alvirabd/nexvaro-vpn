@@ -22,6 +22,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.*
 import com.yourvpn.app.*
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 private fun Modifier.card() = clip(RoundedCornerShape(20.dp)).background(C.s1).border(1.dp, C.line, RoundedCornerShape(20.dp))
 
@@ -47,13 +48,44 @@ fun Splash() {
 private fun rememberSaveableFlag() = androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(true) }
 
 @Composable
+private fun TabIcon(id: String, col: Color) {
+    Canvas(Modifier.size(22.dp)) {
+        val u = size.width / 24f
+        val line = androidx.compose.ui.graphics.drawscope.Stroke(1.9f * u, cap = androidx.compose.ui.graphics.StrokeCap.Round, join = androidx.compose.ui.graphics.StrokeJoin.Round)
+        fun o(x: Float, y: Float) = androidx.compose.ui.geometry.Offset(x * u, y * u)
+        fun path(vararg p: Pair<Int, Int>) = androidx.compose.ui.graphics.Path().apply {
+            moveTo(p[0].first * u, p[0].second * u); p.drop(1).forEach { lineTo(it.first * u, it.second * u) }
+        }
+        when (id) {
+            "home" -> {
+                drawPath(path(3 to 11, 12 to 3, 21 to 11), col, style = line)
+                drawPath(path(5 to 10, 5 to 21, 10 to 21, 10 to 15, 14 to 15, 14 to 21, 19 to 21, 19 to 10), col, style = line)
+            }
+            "servers" -> {
+                drawCircle(col, 9f * u, o(12f, 12f), style = line)
+                drawOval(col, o(8f, 3f), androidx.compose.ui.geometry.Size(8f * u, 18f * u), style = line)
+                drawLine(col, o(3f, 12f), o(21f, 12f), line.width)
+            }
+            else -> listOf(6f to 15f, 12f to 8f, 18f to 14f).forEach { (y, x) ->
+                drawLine(col, o(3f, y), o(21f, y), line.width, line.cap)
+                drawCircle(C.s1, 2.6f * u, o(x, y))
+                drawCircle(col, 2.6f * u, o(x, y), style = line)
+            }
+        }
+    }
+}
+
+@Composable
 fun BottomBar(current: String, go: (String) -> Unit) {
-    Row(Modifier.fillMaxWidth().padding(12.dp).card().padding(6.dp)) {
-        listOf(Triple("home", "🏠", "Home"), Triple("servers", "🌍", "Servers"), Triple("about", "⚙️", "Settings")).forEach { (id, icon, name) ->
+    Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp).card().padding(vertical = 8.dp)) {
+        listOf("home" to "Home", "servers" to "Servers", "about" to "Settings").forEach { (id, name) ->
             val on = current == id
-            Column(Modifier.weight(1f).clip(RoundedCornerShape(16.dp)).background(if (on) C.gold2.copy(alpha = .2f) else Color.Transparent).clickable { go(id) }.padding(vertical = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                T(icon, 18)
-                T(name, 11, if (on) C.gold2 else C.mute, on)
+            val col by androidx.compose.animation.animateColorAsState(if (on) C.gold2 else C.mute, label = "c")
+            val width by androidx.compose.animation.core.animateDpAsState(if (on) 60.dp else 36.dp, label = "w")
+            Column(Modifier.weight(1f).clip(RoundedCornerShape(16.dp)).clickable { go(id) }.padding(vertical = 4.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                Box(Modifier.size(width, 32.dp).clip(CircleShape).background(if (on) C.gold2.copy(alpha = .18f) else Color.Transparent), Alignment.Center) { TabIcon(id, col) }
+                Spacer(Modifier.height(3.dp))
+                T(name, 11, col, on)
             }
         }
     }
@@ -79,7 +111,11 @@ fun HomeNew(st: VpnUi, picked: Server?, onPower: () -> Unit, onServers: () -> Un
                 drawCircle(col.copy(alpha = .15f), size.width * .38f)
                 drawCircle(Brush.verticalGradient(listOf(col.copy(alpha = .85f), col)), size.width * .31f)
             }
-            T("⏻", 56, Color.White, true)
+            Canvas(Modifier.size(60.dp)) {
+                val w = 6.dp.toPx()
+                drawArc(Color.White, -60f, 300f, false, style = androidx.compose.ui.graphics.drawscope.Stroke(w, cap = androidx.compose.ui.graphics.StrokeCap.Round))
+                drawLine(Color.White, androidx.compose.ui.geometry.Offset(size.width / 2, -w), androidx.compose.ui.geometry.Offset(size.width / 2, size.height * .42f), w, androidx.compose.ui.graphics.StrokeCap.Round)
+            }
         }
         T(title, 22, col, true)
         T(if (st.phase == Phase.ON) "%02d:%02d:%02d".format(sec / 3600, sec / 60 % 60, sec % 60) else if (st.msg.isNotBlank() && st.phase != Phase.OFF) st.msg else "Tap the button to connect", 13, C.mute)
@@ -100,6 +136,8 @@ fun HomeNew(st: VpnUi, picked: Server?, onPower: () -> Unit, onServers: () -> Un
                 Column(Modifier.weight(1f).card().padding(14.dp)) { T(n, 12, C.mute); T("${bytesText(v)}/s", 17, bold = true) }
             }
         }
+        Spacer(Modifier.height(10.dp))
+        Tools()
         Spacer(Modifier.height(16.dp))
         WorldMap(if (st.phase == Phase.ON) st.server?.cc.orEmpty() else "", if (st.phase == Phase.ON && st.server?.source == Source.WARP) "WARP: your country stays the same" else "")
     }
@@ -155,4 +193,65 @@ fun ServersNew(list: ListState, current: String?, onPick: (Server) -> Unit, onRe
         }
         item { Spacer(Modifier.height(8.dp)) }
     }
+}
+
+@Composable
+fun MovingBackground() {
+    val t by rememberInfiniteTransition(label = "bg").animateFloat(0f, 1f, infiniteRepeatable(tween(24000, easing = LinearEasing)), label = "t")
+    Canvas(Modifier.fillMaxSize()) {
+        for (i in 0 until 28) {
+            val x = ((i * 0.618f) % 1f) * size.width + kotlin.math.sin((t + i / 28f) * 6.283f) * 24.dp.toPx()
+            val y = (1f - (t * (1 + i % 2) + i * 0.377f) % 1f) * size.height
+            val r = (2 + i % 4).dp.toPx()
+            val c = if (i % 3 == 0) C.blue2 else C.gold2
+            drawCircle(c.copy(alpha = .08f), r * 4, androidx.compose.ui.geometry.Offset(x, y))
+            drawCircle(c.copy(alpha = .3f), r / 2, androidx.compose.ui.geometry.Offset(x, y))
+        }
+    }
+}
+
+@Composable
+fun AdBanner() {
+    androidx.compose.ui.viewinterop.AndroidView(
+        modifier = Modifier.fillMaxWidth().height(50.dp),
+        factory = {
+            com.google.android.gms.ads.AdView(it).apply {
+                setAdSize(com.google.android.gms.ads.AdSize.BANNER)
+                adUnitId = "ca-app-pub-3940256099942544/6300978111" // TEST ID
+                loadAd(com.google.android.gms.ads.AdRequest.Builder().build())
+            }
+        },
+        onRelease = { it.destroy() },
+    )
+}
+
+@Composable
+private fun Tools() {
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    val scope = rememberCoroutineScope()
+    var help by remember { mutableStateOf(false) }
+    var minutes by remember { mutableStateOf(0) }
+    LaunchedEffect(Unit) { minutes = if (Engine.stopAt > 0) ((Engine.stopAt - System.currentTimeMillis()) / 60000 + 1).toInt() else 0 }
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        val tools = listOf<Pair<String, () -> Unit>>(
+            "Check IP" to { scope.launch(kotlinx.coroutines.Dispatchers.IO) { Engine.checkIp() }; Unit },
+            (if (minutes == 0) "Timer" else "$minutes min") to {
+                minutes = when (minutes) { 0 -> 30; 30 -> 60; else -> 0 }
+                Engine.stopAt = if (minutes == 0) 0 else System.currentTimeMillis() + minutes * 60_000L
+            },
+            "Share" to {
+                val i = android.content.Intent(android.content.Intent.ACTION_SEND).setType("text/plain")
+                    .putExtra(android.content.Intent.EXTRA_TEXT, "Nexvaro free VPN: https://github.com/alvirabd/nexvaro-vpn")
+                ctx.startActivity(android.content.Intent.createChooser(i, "Share Nexvaro"))
+            },
+            "Help" to { help = true },
+        )
+        tools.forEach { (name, run) -> T(name, 12, C.gold2, true, Modifier.weight(1f).card().clickable { run() }.padding(vertical = 12.dp, horizontal = 6.dp).wrapContentWidth()) }
+    }
+    if (help) androidx.compose.material3.AlertDialog(
+        onDismissRequest = { help = false }, containerColor = C.s1,
+        confirmButton = { androidx.compose.material3.TextButton({ help = false }) { Text("OK", color = C.gold2) } },
+        title = { Text("সাহায্য", color = C.ink) },
+        text = { Text("কানেক্ট না হলে: অন্য সার্ভার বা অন্য দেশ বেছে নিন।\n\nইন্টারনেট না চললে: Disconnect করে আবার Connect করুন।\n\nbKash বা ব্যাংক অ্যাপ না চললে: Settings থেকে অ্যাপটি VPN-এর বাইরে রাখুন।\n\nফ্রি সার্ভার অন্যরা চালায়, তাই গোপন তথ্য আদান-প্রদানে সতর্ক থাকুন।", color = C.ink2) },
+    )
 }

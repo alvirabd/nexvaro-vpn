@@ -47,5 +47,7 @@
         <activity-alias android:name="de.blinkt.openvpn.api.ResumeVPN" tools:node="remove" />
         <activity-alias android:name="de.blinkt.openvpn.api.SetDefaultVPN" tools:node="remove" />
         <activity android:name="de.blinkt.openvpn.api.RemoteAction" tools:node="remove" />
+        <!-- AdMob TEST ID: publish korar age nijer App ID din -->
+        <meta-data android:name="com.google.android.gms.ads.APPLICATION_ID" android:value="ca-app-pub-3940256099942544~3347511713" />
     </application>
 </manifest>

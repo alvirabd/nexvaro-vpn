@@ -74,6 +74,7 @@ object Engine : VpnStatus.StateListener, VpnStatus.ByteCountListener {
 
     // Auto server change: notun desh, notun IP
     @Volatile private var session = false
+    @Volatile var stopAt = 0L
     private var switchedAt = 0L
 
     private suspend fun rotateLoop() {
@@ -81,6 +82,7 @@ object Engine : VpnStatus.StateListener, VpnStatus.ByteCountListener {
             delay(1000)
             val every = Prefs.rotateMin * 60_000L
             val cur = ui.value
+            if (stopAt > 0 && System.currentTimeMillis() >= stopAt) { disconnect(); continue }
             if (!session || every == 0L) continue
             val due = cur.phase == Phase.ON && System.currentTimeMillis() - cur.since >= every
             val failed = cur.phase == Phase.ERROR && System.currentTimeMillis() - switchedAt >= 5_000
@@ -241,6 +243,7 @@ object Engine : VpnStatus.StateListener, VpnStatus.ByteCountListener {
 
     fun disconnect() {
         session = false
+        stopAt = 0
         watch?.cancel()
         scope.launch {
             stopAll()

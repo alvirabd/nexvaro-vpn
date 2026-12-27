@@ -80,6 +80,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         Engine.init(this)
+        com.google.android.gms.ads.MobileAds.initialize(this)
         C.dark = Prefs.dark
         Repo.init(this)
         picked = Prefs.lastServer?.let { if (it == Sources.WARP_SERVER.id) Sources.WARP_SERVER else null }
@@ -106,6 +107,7 @@ class MainActivity : ComponentActivity() {
             }
 
             Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(C.bg2, C.bg, C.bg)))) {
+                com.yourvpn.app.ui.MovingBackground()
                 Box(Modifier.fillMaxSize().safeDrawingPadding()) {
                     BackHandler(screen != "home") { screen = "home" }
                     androidx.compose.foundation.layout.Column {
@@ -126,6 +128,7 @@ class MainActivity : ComponentActivity() {
                             else -> HomeNew(st, picked, onPower = { power(st) }, onServers = { screen = "servers" })
                         }
                     }
+                    com.yourvpn.app.ui.AdBanner()
                     BottomBar(screen) { screen = it }
                     }
                 }

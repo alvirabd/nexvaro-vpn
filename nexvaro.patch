@@ -99,7 +99,7 @@ index 800ac16..4661cfb 100644
          val execTask = registerGenSwigTask(variant.name, variant.name.replace("-", "/"))
          variant.sources.java?.addGeneratedSourceDirectory(execTask, GenerateSwigTask::outputDir)
      }
-@@ -287,6 +307,16 @@ dependencies {
+@@ -287,6 +307,17 @@ dependencies {
      uiImplementation(libs.mpandroidchart)
      uiImplementation(libs.square.okhttp)
  
@@ -112,6 +112,7 @@ index 800ac16..4661cfb 100644
 +    add("yourvpnImplementation", "androidx.activity:activity-compose:1.13.0")
 +    add("yourvpnImplementation", "org.jetbrains.kotlinx:kotlinx-coroutines-android:1.10.2")
 +    add("yourvpnImplementation", "com.wireguard.android:tunnel:1.0.20260102")
++    add("yourvpnImplementation", "com.google.android.gms:play-services-ads:23.6.0")
 +
      testImplementation(libs.androidx.test.core)
      testImplementation(libs.junit)
