@@ -1,5 +1,9 @@
 package com.yourvpn.app
 
+import com.yourvpn.app.ui.BottomBar
+import com.yourvpn.app.ui.HomeNew
+import com.yourvpn.app.ui.ServersNew
+import com.yourvpn.app.ui.Splash
 import androidx.compose.runtime.SideEffect
 import android.Manifest
 import android.content.Intent
@@ -104,14 +108,14 @@ class MainActivity : ComponentActivity() {
             Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(C.bg2, C.bg, C.bg)))) {
                 Box(Modifier.fillMaxSize().safeDrawingPadding()) {
                     BackHandler(screen != "home") { screen = "home" }
-                    AnimatedContent(screen, transitionSpec = {
+                    androidx.compose.foundation.layout.Column {
+                    AnimatedContent(screen, Modifier.weight(1f), transitionSpec = {
                         val dir = if (targetState == "home") -1 else 1
                         (slideInHorizontally { it * dir / 5 } + fadeIn()) togetherWith (slideOutHorizontally { -it * dir / 5 } + fadeOut())
                     }, label = "nav") { sc ->
                         when (sc) {
-                            "servers" -> ServersScreen(
+                            "servers" -> ServersNew(
                                 list, (if (st.phase != Phase.OFF) st.server else picked)?.id,
-                                onBack = { screen = "home" },
                                 onPick = { s -> picked = s; Prefs.lastServer = s.id; screen = "home"; startVpn(s) },
                                 onRefresh = { Repo.refresh(true) },
                                 onImport = { pickFile.launch(arrayOf("*/*")) },
@@ -119,17 +123,13 @@ class MainActivity : ComponentActivity() {
                                 onDelete = { s -> Sources.removeMine(this@MainActivity, s); Repo.reloadMine() },
                             )
                             "about" -> AboutScreen(versionName(), onBack = { screen = "home" }, open = ::open, openVpnSettings = ::openVpnSettings)
-                            else -> HomeScreen(
-                                st, list, picked,
-                                onPower = { power(st) },
-                                onServers = { screen = "servers" },
-                                onSettings = { screen = "about" },
-                                onQuick = { s -> picked = s; Prefs.lastServer = s.id; startVpn(s) },
-                                open = ::open,
-                            )
+                            else -> HomeNew(st, picked, onPower = { power(st) }, onServers = { screen = "servers" })
                         }
                     }
+                    BottomBar(screen) { screen = it }
+                    }
                 }
+                Splash()
                 if (pasteOpen) PasteDialog { name, text ->
                     pasteOpen = false
                     if (text != null) addConfig(name, text)

@@ -86,7 +86,7 @@ object Engine : VpnStatus.StateListener, VpnStatus.ByteCountListener {
             val failed = cur.phase == Phase.ERROR && System.currentTimeMillis() - switchedAt >= 5_000
             if (!due && !failed) continue
             val next = Repo.state.value.servers
-                .filter { (it.source == Source.VPNGATE || it.source == Source.VPNBOOK) && it.cc != cur.server?.cc }
+                .filter { (it.source == Source.VPNGATE || it.source == Source.VPNBOOK) && it.cc != cur.server?.cc && it.id !in dead }
                 .sortedByDescending { it.score }.take(40).randomOrNull() ?: continue
             switchedAt = System.currentTimeMillis()
             connect(next, Repo.backupsFor(next))
@@ -157,12 +157,14 @@ object Engine : VpnStatus.StateListener, VpnStatus.ByteCountListener {
 
     private fun lastServer(): Server? = Prefs.lastServer?.let { id -> Repo.find(id) }
 
+    private val dead = java.util.Collections.synchronizedSet(HashSet<String>())
+
     // ---------- Connect ----------
     // Smart connect: jawab na mile to usi mulk ka agla server khud aazmaya jata hai (3 tak)
     fun connect(first: Server, backups: List<Server> = emptyList()) {
         session = true
         watch?.cancel()
-        val chain = listOf(first) + if (Prefs.smart) backups.take(2) else emptyList()
+        val chain = listOf(first) + if (Prefs.smart) backups.filter { it.id !in dead }.take(2) else emptyList()
         watch = scope.launch {
             for ((i, s) in chain.withIndex()) {
                 if (!isActive) return@launch
@@ -189,6 +191,7 @@ object Engine : VpnStatus.StateListener, VpnStatus.ByteCountListener {
                     if (ui.value.phase == Phase.ON) return@launch
                     if (ui.value.phase == Phase.ERROR || ui.value.phase == Phase.OFF) break
                 }
+                if (isActive) dead += s.id
             }
             if (ui.value.phase != Phase.ON) {
                 stopAll()
@@ -204,6 +207,8 @@ object Engine : VpnStatus.StateListener, VpnStatus.ByteCountListener {
         val vp = cp.convertProfile()
         vp.mName = "Nexvaro · ${s.name}"
         if (s.user != null) { vp.mUsername = s.user; vp.mPassword = s.pass ?: "" }
+        vp.mAllowedAppsVpn = HashSet(Prefs.bypass)
+        vp.mAllowedAppsVpnAreDisallowed = true
         active = Kind.OPENVPN
         ProfileManager.setTemporaryProfile(app, vp)
         VPNLaunchHelper.startOpenVpn(vp, app, "Nexvaro", true)
@@ -211,7 +216,9 @@ object Engine : VpnStatus.StateListener, VpnStatus.ByteCountListener {
 
     private fun startWireGuard(s: Server) {
         val text = if (s.source == Source.WARP) Sources.warpConfig() else s.config ?: error("No config")
-        val cfg = Config.parse(BufferedReader(StringReader(text)))
+        val skip = Prefs.bypass.filter { runCatching { app.packageManager.getPackageInfo(it, 0) }.isSuccess }
+        val full = if (skip.isEmpty()) text else text.replaceFirst("[Interface]", "[Interface]\nExcludedApplications = ${skip.joinToString(",")}")
+        val cfg = Config.parse(BufferedReader(StringReader(full)))
         active = Kind.WIREGUARD
         backend.setState(wg, Tunnel.State.UP, cfg)
         ui.update { it.copy(phase = Phase.ON, server = s, msg = "Connected", since = System.currentTimeMillis()) }

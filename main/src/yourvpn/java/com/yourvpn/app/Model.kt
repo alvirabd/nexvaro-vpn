@@ -82,6 +82,9 @@ object Prefs {
     var rotateMin: Int   // 0 = off
         get() = p.getInt("rotate", 0)
         set(v) { p.edit().putInt("rotate", v).apply() }
+    var bypass: Set<String>   // apps that skip the VPN
+        get() = p.getStringSet("bypass", emptySet()) ?: emptySet()
+        set(v) { p.edit().putStringSet("bypass", v).apply() }
     var smart: Boolean
         get() = p.getBoolean("smart", true)
         set(v) { p.edit().putBoolean("smart", v).apply() }

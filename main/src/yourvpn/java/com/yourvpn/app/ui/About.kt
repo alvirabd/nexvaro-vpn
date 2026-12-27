@@ -1,5 +1,11 @@
 package com.yourvpn.app.ui
 
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.TextButton
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -57,6 +63,9 @@ fun AboutScreen(version: String, onBack: () -> Unit, open: (String) -> Unit, ope
         Toggle("Connect when I open the app", "Uses your last server", auto) { auto = it; Prefs.autoConnect = it }
         Spacer(Modifier.height(10.dp))
         Row1(I.LOCK, C.green2, "Always on and kill switch", "Open Android VPN settings, pick Nexvaro, turn on Always on and Block connections without VPN", openVpnSettings)
+
+        Spacer(Modifier.height(10.dp))
+        SplitTunnel()
 
         Head("Free sources inside")
         Source1("VPN Gate", "Volunteer servers in many countries, run by the University of Tsukuba, Japan. OpenVPN.", C.blue2) { open("https://www.vpngate.net/en/") }
@@ -137,4 +146,34 @@ private fun Note(t: String) {
     Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(C.s1).padding(13.dp)) {
         Text(t, color = C.ink2, fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold, lineHeight = 18.sp)
     }
+}
+
+@Composable
+private fun SplitTunnel() {
+    val ctx = LocalContext.current
+    var open by remember { mutableStateOf(false) }
+    var picked by remember { mutableStateOf(Prefs.bypass) }
+    Row1(I.GLOBE, C.blue2, "Apps that skip the VPN (${picked.size})", "For banking or bKash. Reconnect after changing.") { open = true }
+    if (!open) return
+    val apps = remember {
+        val pm = ctx.packageManager
+        pm.queryIntentActivities(android.content.Intent(android.content.Intent.ACTION_MAIN).addCategory(android.content.Intent.CATEGORY_LAUNCHER), 0)
+            .map { it.activityInfo.packageName to it.loadLabel(pm).toString() }
+            .filter { it.first != ctx.packageName }.distinctBy { it.first }.sortedBy { it.second.lowercase() }
+    }
+    AlertDialog(
+        onDismissRequest = { open = false }, containerColor = C.s1,
+        title = { Text("Apps that skip the VPN", color = C.ink) },
+        text = {
+            LazyColumn(Modifier.height(360.dp)) {
+                items(apps) { (pkg, name) ->
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Checkbox(pkg in picked, { on -> picked = if (on) picked + pkg else picked - pkg; Prefs.bypass = picked })
+                        Text(name, color = C.ink)
+                    }
+                }
+            }
+        },
+        confirmButton = { TextButton({ open = false }) { Text("Done", color = C.gold2) } },
+    )
 }

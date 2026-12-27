@@ -143,6 +143,9 @@ fun HomeScreen(
         Spacer(Modifier.height(14.dp))
 
         // ---- jaldi chunav ----
+        val at = st.server?.takeIf { st.phase == Phase.ON }
+        WorldMap(at?.cc.orEmpty(), if (at == null) "Not connected" else if (at.source == Source.WARP) "WARP: your country stays the same" else "Connected to ${countryName(at.cc)}")
+        Spacer(Modifier.height(14.dp))
         Text("Quick connect", color = C.ink2, fontSize = 13.sp, fontWeight = FontWeight.Black, modifier = Modifier.padding(start = 4.dp, bottom = 8.dp))
         val quick = remember(list.servers) { quickList(list) }
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -151,7 +154,7 @@ fun HomeScreen(
                     Column(Modifier.fillMaxWidth().padding(vertical = 10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                         ServerFlag(q, 34.dp)
                         Spacer(Modifier.height(5.dp))
-                        Text(if (q.source == Source.WARP) "WARP" else q.cc, color = C.ink, fontSize = 12.5.sp, fontWeight = FontWeight.Black)
+                        Text(if (q.source == Source.WARP) "WARP" else countryName(q.cc), maxLines = 1, color = C.ink, fontSize = 12.5.sp, fontWeight = FontWeight.Black)
                     }
                 }
             }
